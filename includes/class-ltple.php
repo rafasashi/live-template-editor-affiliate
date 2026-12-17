@@ -18,6 +18,8 @@ class LTPLE_Affiliate extends LTPLE_Client_Object {
 	var $status;
 	var $view;
 	
+	var $was_affiliate	= array();
+	
 	var $pourcent_price = 30;
 	var $pourcent_fee 	= 20;
 
@@ -371,7 +373,10 @@ class LTPLE_Affiliate extends LTPLE_Client_Object {
 			add_action( 'show_user_profile', array( $this, 'get_user_referrals' ) );
 			add_action( 'edit_user_profile', array( $this, 'get_user_referrals' ) );		
 			
-			// save user programs
+			// save user programs, after keeping whether the user was already an affiliate
+			
+			add_action( 'personal_options_update', array( $this, 'store_user_affiliate' ), 0 );
+			add_action( 'edit_user_profile_update', array( $this, 'store_user_affiliate' ), 0 );
 			
 			add_action( 'personal_options_update', array( $this, 'save_user_affiliate' ) );
 			add_action( 'edit_user_profile_update', array( $this, 'save_user_affiliate' ) );
@@ -1144,13 +1149,25 @@ class LTPLE_Affiliate extends LTPLE_Client_Object {
 		}	
 	}
 
+	public function store_user_affiliate( $user_id ) {
+		
+		// the user programs are not saved yet
+		
+		$this->was_affiliate[$user_id] = $this->parent->programs->has_program('affiliate', $user_id);
+	}
+	
 	public function save_user_affiliate( $user_id ) {
 
 		$field = $this->parent->_base . 'user-programs';
 		
-		if( isset($_POST[$field]) && in_array( 'affiliate', $_POST[$field]) ){
-
-			do_action('ltple_affiliate_approved',$user_id);
+		if( isset($_POST[$field]) && is_array($_POST[$field]) && in_array( 'affiliate', $_POST[$field]) ){
+			
+			// approved only when the program is added, not each time the profile is saved
+			
+			if( empty($this->was_affiliate[$user_id]) ){
+			
+				do_action('ltple_affiliate_approved',$user_id);
+			}
 		}
 		
 		$field = $this->parent->_base . 'aff_clicks';
